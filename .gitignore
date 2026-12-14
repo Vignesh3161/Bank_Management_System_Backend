@@ -1,0 +1,64 @@
+# Python / virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+build/
+dist/
+
+# Testing & linters / caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+pytestdebug.log
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+test-results/
+reports/
+tests/
+
+# Local SQLite databases (including WAL/SHM sidecar files)
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+
+# Environment files & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Unwanted binary documents, scratch files & logs (keep *.md docs)
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

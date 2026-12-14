@@ -1,0 +1,59 @@
+# Python / virtual environments / caches
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+*.egg-info
+build
+dist
+.python-version
+
+# Tests and coverage (not needed in the backend image)
+tests
+.pytest_cache
+.coverage
+.coverage.*
+htmlcov
+coverage.xml
+.mypy_cache
+.ruff_cache
+.hypothesis
+.tox
+.nox
+test-results
+reports
+
+# Unwanted binary documents (Markdown files are kept)
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ppt
+*.pptx
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Local databases, logs and secrets
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.log
+.env
+.env.*
+*.env
+*.pem
+*.key
+
+# VCS / OS / IDE
+.git*
+.DS_Store
+Thumbs.db
+.vscode
+.idea
