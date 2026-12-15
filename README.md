@@ -50,6 +50,7 @@ backend/
 ├── docker-entrypoint.sh   # runs `alembic upgrade head` when AUTO_MIGRATE=1
 ├── docker-compose.yml     # local dev dependencies (PostgreSQL, Redis, Adminer)
 ├── docker-compose.prod.yml# backend-only production stack (postgres, redis, api, worker)
+├── render.yaml            # backend-only Render blueprint (postgres, redis, api)
 ├── requirements.txt / pyproject.toml
 ├── DEPLOY.md              # short backend-only deployment checklist
 └── README.md              # this file
@@ -119,6 +120,24 @@ The production compose runs: `postgres` (16), `redis` (7), `api`
 (`python -m app.worker_outbox`). Migrations run at API startup via the
 entrypoint. Apply `sql/rls.sql` separately if you want row-level security with
 a non-owner application role.
+
+### Render (backend only)
+
+`render.yaml` (in `deploy/backend/`) defines only `dbi-postgres`, `dbi-redis`
+and `dbi-api` — no frontend service. Put it at the root of the repository you
+connect to Render, then:
+
+1. Render Dashboard → **New → Blueprint** → select that repository.
+2. Fill the `sync: false` values: `SECRET_KEY` (32+ random chars) and
+   `CORS_ORIGINS` (your public origin). Use the same `SECRET_KEY` on the
+   optional worker if you enable it.
+3. Apply. `AUTO_MIGRATE=1` runs Alembic before uvicorn starts; health check is
+   `/ready`. Render's `postgres://` connection string is converted to
+   `postgresql+psycopg2://` by `app/config.py`.
+
+If your repository root is `Bank_Management` instead of `deploy/backend`,
+change `dockerfilePath` to `./deploy/backend/Dockerfile` and `dockerContext`
+to `./deploy/backend`.
 
 Local run without Docker:
 

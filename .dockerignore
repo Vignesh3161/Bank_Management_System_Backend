@@ -8,6 +8,7 @@ __pycache__
 build
 dist
 .python-version
+render.yaml
 
 # Tests and coverage (not needed in the backend image)
 tests
