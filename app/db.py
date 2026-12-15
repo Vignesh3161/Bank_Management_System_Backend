@@ -103,7 +103,9 @@ def init_db() -> None:
         Base.metadata.create_all(bind=engine)
     if engine.dialect.name == "postgresql":
         with engine.begin() as connection:
-            connection.exec_driver_sql(POSTGRES_HARDENING_SQL)
+            # psycopg2 treats "%" as a bind placeholder; the PL/pgSQL RAISE
+            # messages contain literal "%" tokens, so escape them here.
+            connection.exec_driver_sql(POSTGRES_HARDENING_SQL.replace("%", "%%"))
 
 
 def _rls_sql() -> str:

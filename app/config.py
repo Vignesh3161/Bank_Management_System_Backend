@@ -7,6 +7,7 @@ must override secrets and security-sensitive settings (validated at startup).
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,7 +28,16 @@ def _env_int(name: str, default: int) -> int:
     raw = os.getenv(name)
     if raw is None or raw.strip() == "":
         return default
-    return int(raw)
+    cleaned = raw.strip()
+    try:
+        return int(cleaned)
+    except ValueError:
+        # Tolerate pasted notes after a number (e.g. "100000000SOME NOTE")
+        # so a stray suffix cannot crash application startup.
+        match = re.match(r"^[-+]?\d+", cleaned)
+        if match:
+            return int(match.group(0))
+        return default
 
 
 def _env_csv(name: str, default: str) -> list[str]:
@@ -39,7 +49,9 @@ APP_ENV = os.getenv("APP_ENV", "development").strip().lower()  # development|tes
 APP_NAME = os.getenv("APP_NAME", "Digital Bank of India")
 APP_VERSION = os.getenv("APP_VERSION", "2.1.0")
 
-_raw_db_url = os.getenv("DATABASE_URL", "sqlite:///./bank_demo.db").strip()
+_raw_db_url = os.getenv(
+    "DATABASE_URL", "postgresql+psycopg2://bank:bank_dev_password@localhost:5432/digital_bank"
+).strip()
 if _raw_db_url.startswith("postgres://"):
     _raw_db_url = "postgresql+psycopg2://" + _raw_db_url[len("postgres://"):]
 elif _raw_db_url.startswith("postgresql://"):

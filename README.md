@@ -139,12 +139,28 @@ If your repository root is `Bank_Management` instead of `deploy/backend`,
 change `dockerfilePath` to `./deploy/backend/Dockerfile` and `dockerContext`
 to `./deploy/backend`.
 
+### Render without Docker (build + start only)
+
+Use the **Python 3** runtime with just these two commands:
+
+- Build Command: `pip install -r requirements.txt`
+- Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Pre-Deploy Command: **leave empty**
+
+Set `AUTO_CREATE_DB=1` in the Environment tab — `app/db.py` then creates all
+tables on startup, so no `alembic` pre-deploy step is needed. Set
+`DATABASE_URL` to your Render PostgreSQL **Internal Database URL** (the old
+Supabase URL will fail), plus `SECRET_KEY` (32+ chars), `COOKIE_SECURE=1`,
+`DEMO_OTP_ENABLED=0` and `RATE_LIMIT_BACKEND=memory`.
+
 Local run without Docker:
 
 ```bash
+docker compose -f docker-compose.yml up -d postgres   # local PostgreSQL
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
-export APP_ENV=development DATABASE_URL=sqlite:///./bank_demo.db \
+export APP_ENV=development \
+       DATABASE_URL=postgresql+psycopg2://bank:bank_dev_password@localhost:5432/digital_bank \
        SECRET_KEY=local-dev-secret-at-least-32-characters
 .venv/bin/python -m uvicorn app.main:app --port 8000
 ```
