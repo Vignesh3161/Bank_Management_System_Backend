@@ -1,0 +1,61 @@
+# Render Blueprint — backend-only Docker web service (Digital Bank of India API)
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Repository root must be this backend/ folder (Dockerfile at ./Dockerfile).
+# Uses external PostgreSQL (Supabase) via DATABASE_URL — no Render database or
+# Redis is provisioned here. Fill the sync: false values in the Render Dashboard.
+#
+# Supabase DATABASE_URL must use the shared pooler (IPv4), for example:
+# postgresql+psycopg2://postgres.<project-ref>:<password>@aws-<index>-<region>.pooler.supabase.com:5432/postgres
+# Do NOT use db.<project-ref>.supabase.co on Render: it is IPv6-only.
+
+services:
+  - type: web
+    name: dbi-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: DEMO_OTP_ENABLED
+        value: "0"
+      - key: RATE_LIMIT_ENABLED
+        value: "1"
+      - key: RATE_LIMIT_BACKEND
+        value: memory
+      - key: AUTO_CREATE_DB
+        value: "1"
+      - key: AUTO_MIGRATE
+        value: "0"
+      - key: AUTO_SEED_DEMO
+        value: "0"
+      - key: EXPOSE_RESET_TOKEN
+        value: "false"
+      - key: EXPOSE_METRICS_PUBLIC
+        value: "false"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: TRUSTED_PROXY_CIDRS
+        value: 0.0.0.0/0
+      - key: SEMANTIC_SEARCH_ENABLED
+        value: "true"
+      - key: SEMANTIC_FORCE_HASH
+        value: "true"
+      - key: LOG_FORMAT
+        value: json
+      # Set to your deployed frontend origin(s), comma-separated.
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GEMINI_ENABLED
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
