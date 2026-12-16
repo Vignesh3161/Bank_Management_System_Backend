@@ -1,25 +1,15 @@
-# Render Blueprint — BACKEND ONLY (Digital Bank of India API)
+# Render Blueprint — backend-only Docker web service (Digital Bank of India API)
 # Docs: https://render.com/docs/blueprint-spec
 #
-# Put this file at the ROOT of the repository you connect to Render.
-# The paths below (./Dockerfile, dockerContext: .) assume that repository root
-# is this deploy/backend folder. If your repo root is Bank_Management instead,
-# use ./deploy/backend/Dockerfile and dockerContext: ./deploy/backend.
+# Repository root must be this backend/ folder (Dockerfile at ./Dockerfile).
+# Uses external PostgreSQL (Supabase) via DATABASE_URL — no Render database or
+# Redis is provisioned here. Fill the sync: false values in the Render Dashboard.
 #
-# No frontend service is defined here.
-
-databases:
-  - name: dbi-postgres
-    databaseName: digital_bank
-    user: bank
-    plan: free
+# Supabase DATABASE_URL must use the shared pooler (IPv4), for example:
+# postgresql+psycopg2://postgres.<project-ref>:<password>@aws-<index>-<region>.pooler.supabase.com:5432/postgres
+# Do NOT use db.<project-ref>.supabase.co on Render: it is IPv6-only.
 
 services:
-  - type: keyvalue
-    name: dbi-redis
-    plan: free
-    ipAllowList: []
-
   - type: web
     name: dbi-api
     runtime: docker
@@ -30,91 +20,42 @@ services:
     envVars:
       - key: APP_ENV
         value: production
-      # Render supplies postgres://... ; app/config.py converts it to
-      # postgresql+psycopg2:// automatically.
       - key: DATABASE_URL
-        fromDatabase:
-          name: dbi-postgres
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: dbi-redis
-          property: connectionString
-      # Set the SAME long random value here and on the worker (if enabled).
+        sync: false
       - key: SECRET_KEY
         sync: false
-      - key: METRICS_AUTH_TOKEN
-        generateValue: true
-      - key: RATE_LIMIT_ENABLED
-        value: "1"
-      - key: RATE_LIMIT_BACKEND
-        value: redis
       - key: COOKIE_SECURE
         value: "1"
       - key: DEMO_OTP_ENABLED
         value: "0"
-      - key: EXPOSE_RESET_TOKEN
-        value: "0"
-      - key: EXPOSE_METRICS_PUBLIC
-        value: "0"
+      - key: RATE_LIMIT_ENABLED
+        value: "1"
+      - key: RATE_LIMIT_BACKEND
+        value: memory
       - key: AUTO_CREATE_DB
+        value: "1"
+      - key: AUTO_MIGRATE
         value: "0"
       - key: AUTO_SEED_DEMO
         value: "0"
-      # Migrations run in docker-entrypoint.sh before uvicorn starts.
-      - key: AUTO_MIGRATE
-        value: "1"
+      - key: EXPOSE_RESET_TOKEN
+        value: "false"
+      - key: EXPOSE_METRICS_PUBLIC
+        value: "false"
       - key: TRUST_PROXY_HEADERS
-        value: "1"
+        value: "true"
       - key: TRUSTED_PROXY_CIDRS
         value: 0.0.0.0/0
       - key: SEMANTIC_SEARCH_ENABLED
-        value: "1"
+        value: "true"
       - key: SEMANTIC_FORCE_HASH
-        value: "1"
+        value: "true"
       - key: LOG_FORMAT
         value: json
-      # Enter your frontend/public origin(s), e.g. https://bank.example.com
+      # Set to your deployed frontend origin(s), comma-separated.
       - key: CORS_ORIGINS
         sync: false
       - key: GEMINI_ENABLED
-        value: "0"
+        value: "false"
       - key: GEMINI_API_KEY
         sync: false
-
-  # Optional outbox worker. Uncomment on a plan that supports background
-  # workers, and use the SAME SECRET_KEY as dbi-api.
-  # - type: worker
-  #   name: dbi-worker
-  #   runtime: docker
-  #   dockerfilePath: ./Dockerfile
-  #   dockerContext: .
-  #   dockerCommand: python -m app.worker_outbox
-  #   plan: free
-  #   envVars:
-  #     - key: APP_ENV
-  #       value: production
-  #     - key: DATABASE_URL
-  #       fromDatabase:
-  #         name: dbi-postgres
-  #         property: connectionString
-  #     - key: REDIS_URL
-  #       fromService:
-  #         type: keyvalue
-  #         name: dbi-redis
-  #         property: connectionString
-  #     - key: SECRET_KEY
-  #       sync: false
-  #     - key: DEMO_OTP_ENABLED
-  #       value: "0"
-  #     - key: AUTO_CREATE_DB
-  #       value: "0"
-  #     - key: AUTO_SEED_DEMO
-  #       value: "0"
-  #     - key: AUTO_MIGRATE
-  #       value: "0"
-  #     - key: SEMANTIC_FORCE_HASH
-  #       value: "1"
-  #     - key: LOG_FORMAT
-  #       value: json

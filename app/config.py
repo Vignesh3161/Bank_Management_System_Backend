@@ -10,6 +10,7 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 from dotenv import load_dotenv
 
@@ -49,13 +50,51 @@ APP_ENV = os.getenv("APP_ENV", "development").strip().lower()  # development|tes
 APP_NAME = os.getenv("APP_NAME", "Digital Bank of India")
 APP_VERSION = os.getenv("APP_VERSION", "2.1.0")
 
-_raw_db_url = os.getenv(
-    "DATABASE_URL", "postgresql+psycopg2://bank:bank_dev_password@localhost:5432/digital_bank"
-).strip()
-if _raw_db_url.startswith("postgres://"):
-    _raw_db_url = "postgresql+psycopg2://" + _raw_db_url[len("postgres://"):]
-elif _raw_db_url.startswith("postgresql://"):
-    _raw_db_url = "postgresql+psycopg2://" + _raw_db_url[len("postgresql://"):]
+def _normalize_database_url(raw: str) -> str:
+    """Return a SQLAlchemy PostgreSQL URL suitable for the current network.
+
+    - ``postgres://`` / ``postgresql://`` become ``postgresql+psycopg2://``.
+    - Supabase's direct ``db.<ref>.supabase.co`` host is IPv6-only, and Render
+      has no outbound IPv6. Rewrite direct Supabase URLs to the IPv4 shared
+      pooler host and pooler username ``postgres.<ref>``. Override the host or
+      port with ``SUPABASE_POOLER_HOST`` / ``SUPABASE_POOLER_PORT``; set
+      ``SUPABASE_POOLER_HOST`` to an empty string to disable the rewrite.
+    """
+    url = raw.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    pooler_host = os.getenv(
+        "SUPABASE_POOLER_HOST", "aws-1-ap-northeast-1.pooler.supabase.com"
+    ).strip()
+    if not (parts.scheme.startswith("postgresql") and pooler_host):
+        return url
+    if not (host.startswith("db.") and host.endswith(".supabase.co")):
+        return url
+
+    ref = host[len("db."):-len(".supabase.co")]
+    if not ref:
+        return url
+
+    userinfo, at, _ = parts.netloc.rpartition("@")
+    if not at:
+        return url
+    username, colon, password = userinfo.partition(":")
+    if username == "postgres" or username == f"postgres.{ref}":
+        userinfo = f"postgres.{ref}{colon}{password}"
+
+    port = os.getenv("SUPABASE_POOLER_PORT", "").strip() or (str(parts.port) if parts.port else "5432")
+    netloc = f"{userinfo}@{pooler_host}:{port}"
+    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+
+
+_raw_db_url = _normalize_database_url(
+    os.getenv("DATABASE_URL", "postgresql+psycopg2://bank:bank_dev_password@localhost:5432/digital_bank")
+)
 DATABASE_URL = _raw_db_url
 REDIS_URL = os.getenv("REDIS_URL", "").strip()
 
